@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MindPause - Mindful Screen Time</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    .phone-frame {
+      max-width: 375px;
+      margin: 0 auto;
+      background: white;
+      min-height: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      background: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 20px;
+      font-size: 14px;
+      color: #333;
+    }
+
+    .content {
+      background: #f5f7fb;
+      min-height: calc(100% - 104px);
+      padding-bottom: 20px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+      color: white;
+      border-radius: 0 0 30px 30px;
+    }
+
+    .greeting {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .date {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .focus-ring {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      margin: -40px 20px 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .ring-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .progress-ring {
+      width: 140px;
+      height: 140px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring-circle {
+      stroke: #e0e7ff;
+      fill: transparent;
+      stroke-width: 12;
+    }
+
+    .progress-ring-circle-fill {
+      stroke: url(#gradient);
+      fill: transparent;
+      stroke-width: 12;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+
+    .ring-score {
+      position: absolute;
+      font-size: 32px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .ring-label {
+      text-align: center;
+      font-size: 16px;
+      color: #64748b;
+      margin-top: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 0 20px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .scrolling-alert {
+      margin: 0 20px 20px;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .alert-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .alert-text {
+      flex: 1;
+    }
+
+    .alert-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #92400e;
+      margin-bottom: 4px;
+    }
+
+    .alert-message {
+      font-size: 12px;
+      color: #78350f;
+    }
+
+    .bottom-nav {
+      height: 60px;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      border-top: 1px solid #e2e8f0;
+      position: sticky;
+      bottom: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-radius: 12px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+    }
+
+    .nav-item.active {
+      color: #667eea;
+    }
+
+    .nav-item:hover {
+      background: #f1f5f9;
+    }
+
+    .nav-icon {
+      font-size: 24px;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .timer-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100% - 104px);
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .timer-circle {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 32px;
+      box-shadow: 0 20px 40px rgba(102, 126, 234, 0.3);
+    }
+
+    .timer-time {
+      font-size: 48px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .timer-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 12px;
+    }
+
+    .timer-message {
+      font-size: 16px;
+      color: #64748b;
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+
+    .timer-button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 48px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .timer-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .rewards-screen {
+      padding: 20px;
+    }
+
+    .rewards-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 20px;
+      padding: 24px;
+      color: white;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .rewards-title {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .points-display {
+      font-size: 48px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .points-label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .streak-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .streak-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .streak-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .streak-count {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .streak-days {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .streak-day {
+      min-width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: #e0e7ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .streak-day.completed {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .badges-section {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .badges-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 16px;
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+
+    .badge-icon.locked {
+      background: #e2e8f0;
+      opacity: 0.5;
+    }
+
+    .badge-name {
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .notification-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border-radius: 24px;
+      padding: 32px 24px;
+      max-width: 300px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      display: none;
+      text-align: center;
+    }
+
+    .notification-popup.show {
+      display: block;
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: translate(-50%, -50%) scale(0.9); opacity: 0; }
+      to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    .popup-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .popup-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 12px;
+    }
+
+    .popup-message {
+      font-size: 14px;
+      color: #64748b;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .popup-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .popup-button {
+      flex: 1;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    .popup-button.primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .popup-button.secondary {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .popup-button:hover {
+      transform: translateY(-2px);
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      display: none;
+    }
+
+    .overlay.show {
+      display: block;
+    }
+
+    .demo-button {
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      transition: all 0.2s;
+      z-index: 100;
+    }
+
+    .demo-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(102, 126, 234, 0.5);
+    }
+
+    @media (max-width: 375px) {
+      .phone-frame {
+        max-width: 100%;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="phone-frame">
+   <div class="status-bar"><span>9:41</span> <span>📶 📡 🔋</span>
+   </div>
+   <div class="content"><!-- Dashboard Screen -->
+    <div class="screen active" id="dashboard">
+     <div class="header">
+      <div class="greeting" id="greeting">
+       Good morning, Alex!
+      </div>
+      <div class="date" id="date">
+       Monday, December 18
+      </div>
+     </div>
+     <div class="focus-ring">
+      <div class="ring-container">
+       <div class="progress-ring">
+        <svg width="140" height="140"><defs>
+          <lineargradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+           <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+           <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+          </lineargradient>
+         </defs> <circle class="progress-ring-circle" cx="70" cy="70" r="60"></circle> <circle class="progress-ring-circle-fill" cx="70" cy="70" r="60" stroke-dasharray="377" stroke-dashoffset="94"></circle>
+        </svg>
+        <div class="ring-score">
+         75
+        </div>
+       </div>
+      </div>
+      <div class="ring-label" id="focusLabel">
+       Today's Focus Score
+      </div>
+     </div>
+     <div class="stats-grid">
+      <div class="stat-card">
+       <div class="stat-icon">
+        📱
+       </div>
+       <div class="stat-value">
+        2.3h
+       </div>
+       <div class="stat-label">
+        Screen Time
+       </div>
+      </div>
+      <div class="stat-card">
+       <div class="stat-icon">
+        ⏱️
+       </div>
+       <div class="stat-value">
+        4
+       </div>
+       <div class="stat-label">
+        Mindful Breaks
+       </div>
+      </div>
+      <div class="stat-card">
+       <div class="stat-icon">
+        📉
+       </div>
+       <div class="stat-value">
+        -32%
+       </div>
+       <div class="stat-label">
+        Scroll Reduction
+       </div>
+      </div>
+      <div class="stat-card">
+       <div class="stat-icon">
+        ⭐
+       </div>
+       <div class="stat-value">
+        850
+       </div>
+       <div class="stat-label">
+        Points Today
+       </div>
+      </div>
+     </div>
+     <div class="scrolling-alert">
+      <div class="alert-icon">
+       🌊
+      </div>
+      <div class="alert-text">
+       <div class="alert-title">
+        Looking Good!
+       </div>
+       <div class="alert-message">
+        You're staying mindful today
+       </div>
+      </div>
+     </div>
+    </div><!-- Timer Screen -->
+    <div class="screen" id="timer">
+     <div class="timer-screen">
+      <div class="timer-circle">
+       <div class="timer-time">
+        5:00
+       </div>
+      </div>
+      <div class="timer-title" id="timerTitle">
+       Time for a Mindful Pause
+      </div>
+      <div class="timer-message" id="timerMessage">
+       Take a deep breath and stretch. Your mind deserves a break from the scroll.
+      </div><button class="timer-button" onclick="skipBreak()">Start Break</button>
+     </div>
+    </div><!-- Rewards Screen -->
+    <div class="screen" id="rewards">
+     <div class="rewards-screen">
+      <div class="rewards-header">
+       <div class="rewards-title" id="rewardsTitle">
+        Your Progress
+       </div>
+       <div class="points-display">
+        2,450
+       </div>
+       <div class="points-label">
+        Total Points
+       </div>
+      </div>
+      <div class="streak-card">
+       <div class="streak-header">
+        <div class="streak-title" id="streakLabel">
+         7 Day Streak
+        </div>
+        <div class="streak-count">
+         🔥
+        </div>
+       </div>
+       <div class="streak-days">
+        <div class="streak-day completed">
+         ✓
+        </div>
+        <div class="streak-day completed">
+         ✓
+        </div>
+        <div class="streak-day completed">
+         ✓
+        </div>
+        <div class="streak-day completed">
+         ✓
+        </div>
+        <div class="streak-day completed">
+         ✓
+        </div>
+        <div class="streak-day completed">
+         ✓
+        </div>
+        <div class="streak-day completed">
+         ✓
+        </div>
+       </div>
+      </div>
+      <div class="badges-section">
+       <div class="badges-title">
+        Achievements
+       </div>
+       <div class="badges-grid">
+        <div class="badge">
+         <div class="badge-icon">
+          🌟
+         </div>
+         <div class="badge-name">
+          First Week
+         </div>
+        </div>
+        <div class="badge">
+         <div class="badge-icon">
+          🎯
+         </div>
+         <div class="badge-name">
+          Focus Master
+         </div>
+        </div>
+        <div class="badge">
+         <div class="badge-icon">
+          🏆
+         </div>
+         <div class="badge-name">
+          Top 10%
+         </div>
+        </div>
+        <div class="badge">
+         <div class="badge-icon locked">
+          🔒
+         </div>
+         <div class="badge-name">
+          30 Day Streak
+         </div>
+        </div>
+        <div class="badge">
+         <div class="badge-icon locked">
+          🔒
+         </div>
+         <div class="badge-name">
+          Zen Mode
+         </div>
+        </div>
+        <div class="badge">
+         <div class="badge-icon locked">
+          🔒
+         </div>
+         <div class="badge-name">
+          Legend
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div class="bottom-nav"><button class="nav-item active" onclick="switchScreen('dashboard')" aria-label="Dashboard">
+     <div class="nav-icon">
+      🏠
+     </div>
+     <div class="nav-label">
+      Home
+     </div></button> <button class="nav-item" onclick="switchScreen('timer')" aria-label="Timer">
+     <div class="nav-icon">
+      ⏰
+     </div>
+     <div class="nav-label">
+      Break
+     </div></button> <button class="nav-item" onclick="switchScreen('rewards')" aria-label="Rewards">
+     <div class="nav-icon">
+      🏆
+     </div>
+     <div class="nav-label">
+      Rewards
+     </div></button>
+   </div>
+  </div>
+  <div class="overlay" id="overlay" onclick="closeNotification()"></div>
+  <div class="notification-popup" id="notification">
+   <div class="popup-icon">
+    🧘‍♀️
+   </div>
+   <div class="popup-title" id="notificationTitle">
+    Mindful Moment
+   </div>
+   <div class="popup-message" id="notificationMessage">
+    You might be doom scrolling. Take a mindful pause?
+   </div>
+   <div class="popup-buttons"><button class="popup-button secondary" onclick="closeNotification()">Not Now</button> <button class="popup-button primary" onclick="takeBreak()">Take Break</button>
+   </div>
+  </div><button class="demo-button" onclick="showNotification()">Show Alert</button>
+  <script>
+    const defaultConfig = {
+      background_color: "#667eea",
+      surface_color: "#ffffff",
+      text_color: "#1e293b",
+      primary_action_color: "#764ba2",
+      secondary_action_color: "#64748b",
+      font_family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif",
+      font_size: 16,
+      app_title: "MindPause",
+      tagline: "Take mindful breaks",
+      welcome_message: "Good morning, Alex!",
+      focus_score_label: "Today's Focus Score",
+      timer_title: "Time for a Mindful Pause",
+      timer_message: "Take a deep breath and stretch. Your mind deserves a break from the scroll.",
+      rewards_title: "Your Progress",
+      streak_label: "7 Day Streak",
+      notification_title: "Mindful Moment",
+      notification_message: "You might be doom scrolling. Take a mindful pause?"
+    };
+
+    let config = { ...defaultConfig };
+
+    async function onConfigChange(newConfig) {
+      config = { ...newConfig };
+      
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif';
+      const baseSize = config.font_size || defaultConfig.font_size;
+      
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryActionColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryActionColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      document.body.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${primaryActionColor} 100%)`;
+      
+      const headers = document.querySelectorAll('.header');
+      headers.forEach(header => {
+        header.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${primaryActionColor} 100%)`;
+      });
+      
+      const surfaces = document.querySelectorAll('.focus-ring, .stat-card, .streak-card, .badges-section, .notification-popup');
+      surfaces.forEach(surface => {
+        surface.style.background = surfaceColor;
+      });
+      
+      const textElements = document.querySelectorAll('.greeting, .timer-title, .rewards-title, .streak-title, .badges-title, .popup-title, .stat-value, .alert-title');
+      textElements.forEach(el => {
+        el.style.color = textColor;
+        el.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      });
+      
+      const primaryButtons = document.querySelectorAll('.timer-button, .popup-button.primary, .demo-button');
+      primaryButtons.forEach(btn => {
+        btn.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${primaryActionColor} 100%)`;
+      });
+      
+      const secondaryElements = document.querySelectorAll('.date, .ring-label, .stat-label, .alert-message, .timer-message, .popup-message, .badge-name, .nav-label');
+      secondaryElements.forEach(el => {
+        el.style.color = secondaryActionColor;
+        el.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      });
+      
+      const gradient = document.querySelector('#gradient stop:first-child');
+      if (gradient) gradient.style.stopColor = backgroundColor;
+      const gradient2 = document.querySelector('#gradient stop:last-child');
+      if (gradient2) gradient2.style.stopColor = primaryActionColor;
+      
+      document.querySelector('.greeting').style.fontSize = `${baseSize * 1.5}px`;
+      document.querySelector('.timer-title').style.fontSize = `${baseSize * 1.5}px`;
+      document.querySelector('.rewards-title').style.fontSize = `${baseSize * 1.5}px`;
+      document.querySelector('.popup-title').style.fontSize = `${baseSize * 1.25}px`;
+      
+      const bodyText = document.querySelectorAll('.date, .timer-message, .popup-message, .stat-label, .alert-message');
+      bodyText.forEach(el => el.style.fontSize = `${baseSize * 0.875}px`);
+      
+      const smallText = document.querySelectorAll('.ring-label, .badge-name, .nav-label');
+      smallText.forEach(el => el.style.fontSize = `${baseSize * 0.75}px`);
+      
+      document.getElementById('greeting').textContent = config.welcome_message || defaultConfig.welcome_message;
+      document.getElementById('focusLabel').textContent = config.focus_score_label || defaultConfig.focus_score_label;
+      document.getElementById('timerTitle').textContent = config.timer_title || defaultConfig.timer_title;
+      document.getElementById('timerMessage').textContent = config.timer_message || defaultConfig.timer_message;
+      document.getElementById('rewardsTitle').textContent = config.rewards_title || defaultConfig.rewards_title;
+      document.getElementById('streakLabel').textContent = config.streak_label || defaultConfig.streak_label;
+      document.getElementById('notificationTitle').textContent = config.notification_title || defaultConfig.notification_title;
+      document.getElementById('notificationMessage').textContent = config.notification_message || defaultConfig.notification_message;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+            }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => {
+              config.surface_color = value;
+              window.elementSdk.setConfig({ surface_color: value });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          },
+          {
+            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => {
+              config.primary_action_color = value;
+              window.elementSdk.setConfig({ primary_action_color: value });
+            }
+          },
+          {
+            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+            set: (value) => {
+              config.secondary_action_color = value;
+              window.elementSdk.setConfig({ secondary_action_color: value });
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => {
+            config.font_family = value;
+            window.elementSdk.setConfig({ font_family: value });
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => {
+            config.font_size = value;
+            window.elementSdk.setConfig({ font_size: value });
+          }
+        }
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["app_title", config.app_title || defaultConfig.app_title],
+        ["tagline", config.tagline || defaultConfig.tagline],
+        ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+        ["focus_score_label", config.focus_score_label || defaultConfig.focus_score_label],
+        ["timer_title", config.timer_title || defaultConfig.timer_title],
+        ["timer_message", config.timer_message || defaultConfig.timer_message],
+        ["rewards_title", config.rewards_title || defaultConfig.rewards_title],
+        ["streak_label", config.streak_label || defaultConfig.streak_label],
+        ["notification_title", config.notification_title || defaultConfig.notification_title],
+        ["notification_message", config.notification_message || defaultConfig.notification_message]
+      ]);
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+
+    function switchScreen(screenName) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      
+      document.getElementById(screenName).classList.add('active');
+      event.currentTarget.classList.add('active');
+    }
+
+    function showNotification() {
+      document.getElementById('overlay').classList.add('show');
+      document.getElementById('notification').classList.add('show');
+    }
+
+    function closeNotification() {
+      document.getElementById('overlay').classList.remove('show');
+      document.getElementById('notification').classList.remove('show');
+    }
+
+    function takeBreak() {
+      closeNotification();
+      switchScreen('timer');
+      document.querySelectorAll('.nav-item')[1].classList.add('active');
+      document.querySelectorAll('.nav-item')[0].classList.remove('active');
+    }
+
+    function skipBreak() {
+      switchScreen('dashboard');
+      document.querySelectorAll('.nav-item')[0].classList.add('active');
+      document.querySelectorAll('.nav-item')[1].classList.remove('active');
+    }
+
+    const today = new Date();
+    const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    document.getElementById('date').textContent = dateStr;
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a4db8ac5630bc51',t:'MTc2NDIwNTU3MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
